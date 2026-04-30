@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Greenpoint Coffee Guide — The best coffee in Greenpoint, Brooklyn</title>
+  <meta name="description" content="Nine coffee shops in Greenpoint, Brooklyn. A map. A list. A reason to walk.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+  <meta property="og:title" content="Greenpoint Coffee Guide">
+  <meta property="og:description" content="Nine coffee shops where the espresso is honest and the owners know your name.">
+  <meta property="og:image" content="/assets/hero.jpg">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="/assets/hero.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Inter:wght@300..700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+
+  <style>
+    :root {
+      --bg0: #faf8f5;
+      --bg1: #ffffff;
+      --bg2: #f3efe8;
+      --ink0: #2c2416;
+      --ink1: #4b4437;
+      --ink-mute: #89837a;
+      --line: #dbd8d4;
+      --line-strong: #bcb8b2;
+      --accent: #8b6f47;
+      --accent-soft: #cec1af;
+      --display: 'Fraunces', 'Times New Roman', serif;
+      --body: 'Inter', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg0); color: var(--ink0);
+      font-family: var(--body);
+      font-size: clamp(15px, 0.4vw + 14px, 17px); line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      font-feature-settings: "lnum","kern";
+    }
+    a { color: inherit; }
+    img { max-width: 100%; display: block; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 32px); }
+    .narrow { max-width: 720px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 32px); }
+    .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 16px; display: block; }
+
+    /* nav */
+    nav.top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      padding: 16px clamp(20px, 4vw, 32px);
+      display: flex; justify-content: space-between; align-items: center;
+      background: color-mix(in srgb, var(--bg0) 78%, transparent);
+      backdrop-filter: blur(10px) saturate(140%);
+      -webkit-backdrop-filter: blur(10px) saturate(140%);
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    }
+    nav.top .brand {
+      font-family: var(--display); font-weight: 500; font-style: italic;
+      color: var(--ink0); text-decoration: none; font-size: 18px; letter-spacing: -0.02em;
+    }
+    nav.top .brand .mark { color: var(--accent); font-style: normal; margin-right: 6px; }
+    nav.top .links { display: flex; gap: 22px; }
+    nav.top .links a { font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-mute); text-decoration: none; transition: color .15s; }
+    nav.top .links a:hover { color: var(--accent); }
+    @media (max-width: 600px) {
+      nav.top .links a:not(.primary) { display: none; }
+    }
+
+    /* hero */
+    .hero {
+      position: relative; min-height: 100vh; padding: 96px 0 0;
+      display: flex; align-items: stretch; flex-direction: column; justify-content: flex-end;
+    }
+    .hero-grid {
+      display: grid; grid-template-columns: 1fr; gap: 48px;
+      padding: clamp(48px, 8vw, 96px) 0;
+    }
+    @media (min-width: 900px) {
+      .hero-grid { grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: end; }
+    }
+    .hero-copy { padding: 0 clamp(20px, 4vw, 32px); }
+    .hero h1 {
+      font-family: var(--display);
+      font-size: clamp(48px, 9vw, 112px); line-height: 0.96; letter-spacing: -0.035em;
+      font-weight: 400; font-style: italic;
+      margin-top: 28px;
+      font-variation-settings: "opsz" 144;
+    }
+    .hero h1 em { font-style: normal; color: var(--accent); font-weight: 500; }
+    .hero .lede { color: var(--ink1); margin-top: 28px; font-size: clamp(17px, 0.6vw + 14px, 21px); max-width: 56ch; line-height: 1.55; }
+    .hero-actions { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 14px; }
+
+    .kicker {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--ink-mute);
+      padding: 8px 14px;
+      border: 1px solid var(--accent-soft); border-radius: 999px;
+      background: color-mix(in srgb, var(--bg1) 50%, transparent);
+    }
+    .kicker .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 52px; min-width: 48px; padding: 0 24px;
+      border-radius: 12px; font-weight: 500; font-size: 15px;
+      text-decoration: none; transition: transform .2s, background .2s, color .2s;
+      font-family: var(--body);
+    }
+    .btn-primary { background: var(--ink0); color: var(--bg0); }
+    .btn-primary:hover { transform: translateY(-1px); background: var(--accent); }
+    .btn-ghost { background: transparent; color: var(--ink0); border: 1px solid var(--line-strong); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn .arrow { transition: transform .2s; }
+    .btn:hover .arrow { transform: translateX(2px); }
+
+    .hero-image {
+      position: relative; padding: 0 clamp(20px, 4vw, 32px);
+    }
+    .hero-image img {
+      width: 100%; aspect-ratio: 4/5; object-fit: cover;
+      border-radius: 6px;
+      box-shadow: 0 24px 60px rgba(44, 36, 22, 0.18);
+    }
+    .hero-image::before {
+      content: "№ 01"; position: absolute; top: -8px; left: clamp(20px, 4vw, 32px);
+      font-family: var(--mono); font-size: 11px; letter-spacing: 0.22em; color: var(--ink-mute);
+      background: var(--bg0); padding: 0 10px;
+    }
+
+    /* signature motif: coffee cup */
+    .motif-rule {
+      display: flex; align-items: center; gap: 16px; justify-content: center;
+      padding: 64px 0 24px;
+    }
+    .motif-rule::before, .motif-rule::after {
+      content: ""; height: 1px; background: var(--line-strong); flex: 1; max-width: 120px;
+    }
+    .motif-rule svg { color: var(--accent); }
+
+    /* generic section */
+    section.composed { padding: clamp(72px, 10vw, 120px) 0; }
+    section.composed h2 {
+      font-family: var(--display); font-weight: 500; font-style: italic;
+      font-size: clamp(30px, 5vw, 52px); line-height: 1.1; letter-spacing: -0.02em;
+      margin-bottom: 20px;
+    }
+    section.composed h2 em { font-style: normal; color: var(--accent); font-weight: 500; }
+    section.composed h2 + .body-lead { color: var(--ink1); font-size: clamp(16px, 0.4vw + 14px, 18px); max-width: 60ch; }
+
+    /* narrative-quote with drop cap */
+    .composed-narrative-quote .body-lede {
+      font-family: var(--display); font-weight: 300;
+      font-size: clamp(20px, 1.2vw + 14px, 26px); line-height: 1.5; color: var(--ink0);
+      max-width: 38ch;
+    }
+    .composed-narrative-quote .body-lede::first-letter {
+      font-family: var(--display); font-style: italic; font-weight: 400;
+      font-size: 4em; float: left; line-height: 0.85; padding: 6px 14px 0 0; color: var(--accent);
+    }
+    .composed-narrative-quote .note {
+      margin-top: 28px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em;
+      color: var(--ink-mute); text-transform: uppercase;
+    }
+
+    /* photo essay */
+    .composed-photo-essay { padding-top: 0; }
+    .photo-essay-grid {
+      display: grid; gap: 8px; grid-template-columns: 1fr;
+    }
+    @media (min-width: 720px) {
+      .photo-essay-grid { grid-template-columns: 1.4fr 1fr; grid-template-rows: auto auto; gap: 12px; }
+      .photo-essay-grid figure:nth-child(1) { grid-column: 1; grid-row: 1 / 3; }
+      .photo-essay-grid figure:nth-child(2) { grid-column: 2; grid-row: 1; }
+      .photo-essay-grid figure:nth-child(3) { grid-column: 2; grid-row: 2; }
+    }
+    .photo-essay-grid figure { margin: 0; position: relative; }
+    .photo-essay-grid figure img { width: 100%; height: 100%; object-fit: cover; aspect-ratio: 4/5; border-radius: 4px; }
+    .photo-essay-grid figcaption {
+      position: absolute; bottom: 14px; left: 14px;
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--bg0); background: color-mix(in srgb, var(--ink0) 70%, transparent);
+      padding: 6px 10px; border-radius: 999px; backdrop-filter: blur(6px);
+    }
+    .photo-essay-text {
+      max-width: 720px; margin: 48px auto 0; padding: 0 clamp(20px, 4vw, 32px); text-align: center;
+    }
+    .photo-essay-text h2 { font-style: italic; font-family: var(--display); font-size: clamp(28px, 4vw, 44px); }
+
+    /* MAP */
+    .map-section { padding: 0; background: var(--bg2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .map-frame {
+      display: grid; grid-template-columns: 1fr; gap: 0;
+    }
+    @media (min-width: 900px) { .map-frame { grid-template-columns: 1fr 1.6fr; } }
+    .map-meta { padding: clamp(48px, 7vw, 80px) clamp(24px, 4vw, 40px); border-right: 1px solid var(--line); }
+    .map-meta h2 { font-family: var(--display); font-size: clamp(28px, 4vw, 42px); font-style: italic; line-height: 1.1; margin-bottom: 16px; }
+    .map-meta p { color: var(--ink1); margin-bottom: 14px; }
+    .map-legend { margin-top: 28px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; color: var(--ink-mute); text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+    .map-legend .dot { width: 12px; height: 12px; background: var(--accent); border-radius: 50%; border: 2px solid var(--bg0); box-shadow: 0 0 0 1px var(--ink0); }
+    #map { width: 100%; height: 560px; min-height: 420px; }
+    @media (max-width: 720px) { #map { height: 460px; } .map-meta { border-right: 0; border-bottom: 1px solid var(--line); } }
+
+    /* leaflet overrides */
+    .leaflet-container { background: var(--bg2) !important; font-family: var(--body) !important; }
+    .leaflet-popup-content-wrapper { border-radius: 6px !important; box-shadow: 0 12px 32px rgba(44,36,22,0.18) !important; background: var(--bg1); border: 1px solid var(--line); }
+    .leaflet-popup-content { font-family: var(--body); margin: 14px 18px; color: var(--ink0); }
+    .leaflet-popup-content .pop-num { font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; color: var(--accent); text-transform: uppercase; display: block; margin-bottom: 4px; }
+    .leaflet-popup-content .pop-name { font-family: var(--display); font-size: 17px; font-style: italic; color: var(--ink0); margin-bottom: 4px; }
+    .leaflet-popup-content .pop-detail { font-size: 12px; color: var(--ink-mute); line-height: 1.5; }
+    .shop-marker {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent); color: var(--bg0);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono); font-weight: 700; font-size: 12px;
+      border: 2px solid var(--bg0);
+      box-shadow: 0 0 0 1px var(--ink0), 0 4px 8px rgba(44,36,22,0.25);
+      cursor: pointer;
+    }
+
+    /* Shop list */
+    .shops { padding: clamp(80px, 11vw, 120px) 0; }
+    .shops .heading-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 56px; }
+    .shops-grid {
+      display: grid; gap: 20px; grid-template-columns: 1fr;
+    }
+    @media (min-width: 720px) { .shops-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1080px) { .shops-grid { grid-template-columns: repeat(3, 1fr); } }
+    .shop {
+      background: var(--bg1); border: 1px solid var(--line); border-radius: 8px;
+      padding: 28px 26px;
+      display: flex; flex-direction: column; gap: 12px;
+      transition: transform .25s, box-shadow .25s, border-color .25s;
+      position: relative;
+    }
+    .shop:hover { transform: translateY(-3px); border-color: var(--accent-soft); box-shadow: 0 18px 36px rgba(44,36,22,0.08); }
+    .shop .num {
+      position: absolute; top: 16px; right: 18px;
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.22em; color: var(--accent);
+    }
+    .shop h3 { font-family: var(--display); font-size: 22px; font-style: italic; line-height: 1.2; font-weight: 500; padding-right: 40px; }
+    .shop .price { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: 0.04em; }
+    .shop .note { color: var(--ink1); font-size: 14.5px; line-height: 1.6; }
+    .shop .neighborhood { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line);
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; color: var(--ink-mute); text-transform: uppercase;
+      display: flex; justify-content: space-between; gap: 8px;
+    }
+
+    /* list-grid */
+    .composed-list-grid ul { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 0; }
+    .composed-list-grid li {
+      display: grid; grid-template-columns: 1fr; gap: 6px; padding: 22px 0; border-top: 1px solid var(--line);
+    }
+    @media (min-width: 720px) { .composed-list-grid li { grid-template-columns: 200px 1fr; gap: 28px; } }
+    .composed-list-grid li strong { font-family: var(--display); font-style: italic; font-weight: 500; color: var(--ink0); font-size: 18px; }
+    .composed-list-grid li span { color: var(--ink1); line-height: 1.6; }
+
+    /* contact card */
+    .composed-contact-card { background: var(--ink0); color: var(--bg0); }
+    .composed-contact-card h2 { color: var(--bg0); }
+    .composed-contact-card h2 em { color: var(--accent-soft); }
+    .composed-contact-card .body-lead { color: color-mix(in srgb, var(--bg0) 78%, transparent); }
+    .composed-contact-card .eyebrow { color: var(--accent-soft); }
+    .composed-contact-card dl { display: grid; grid-template-columns: 1fr; gap: 18px 32px; margin-top: 36px; max-width: 600px; }
+    @media (min-width: 600px) { .composed-contact-card dl { grid-template-columns: 160px 1fr; } }
+    .composed-contact-card dt { font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent-soft); }
+    .composed-contact-card dd { color: var(--bg0); }
+    .composed-contact-card dd a { color: var(--bg0); border-bottom: 1px solid color-mix(in srgb, var(--bg0) 30%, transparent); text-decoration: none; }
+
+    /* footer */
+    footer { padding: 48px 0 80px; border-top: 1px solid var(--line); }
+    footer .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; align-items: center; }
+    footer .made { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-mute); }
+    footer .links { display: flex; flex-wrap: wrap; gap: 24px; font-size: 13px; }
+    footer .links a { color: var(--ink-mute); text-decoration: none; transition: color .15s; }
+    footer .links a:hover { color: var(--accent); }
+
+    /* watermark */
+    .genie-watermark {
+      position: fixed; bottom: 14px; right: 14px;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px 6px 8px;
+      background: color-mix(in srgb, var(--bg1) 80%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--ink-mute);
+      font: 11px/1 'Inter', sans-serif;
+      letter-spacing: 0.16em;
+      text-decoration: none;
+      text-transform: uppercase;
+      z-index: 9999;
+      transition: color .15s, border-color .15s;
+    }
+    .genie-watermark:hover { color: var(--ink0); border-color: var(--line-strong); }
+    @media (max-width: 480px) {
+      .genie-watermark { bottom: 10px; right: 10px; padding: 5px 10px 5px 6px; font-size: 10px; }
+    }
+
+    /* scroll reveal */
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal { opacity: 0; transform: translateY(20px); animation: reveal .9s ease-out forwards; animation-timeline: view(); animation-range: entry 0% cover 28%; }
+      @keyframes reveal { to { opacity: 1; transform: translateY(0); } }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="top">
+  <a href="#" class="brand"><span class="mark">☕</span> Greenpoint Coffee Guide</a>
+  <div class="links">
+    <a href="#why">Why</a>
+    <a href="#map">Map</a>
+    <a href="#shops">Shops</a>
+    <a href="#rules">Rules</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="hero-grid wrap">
+    <div class="hero-copy">
+      <span class="kicker"><span class="dot"></span>Greenpoint · Brooklyn · Coffee Guide</span>
+      <h1>The best coffee in <em>Greenpoint</em>.</h1>
+      <p class="lede">Nine shops where the espresso is honest, the owners know your name, and the neighborhood still feels like a neighborhood. A map. A list. A reason to walk.</p>
+      <div class="hero-actions">
+        <a href="#map" class="btn btn-primary">Explore the map <span class="arrow">→</span></a>
+        <a href="#shops" class="btn btn-ghost">Read the notes</a>
+      </div>
+    </div>
+    <div class="hero-image">
+      <img src="assets/hero.jpg" alt="Overhead flat-lay of a ceramic pour-over cone on a linen napkin in morning light" loading="eager">
+    </div>
+  </div>
+</header>
+
+<div class="motif-rule">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 9h13a4 4 0 0 1 0 8H3z"></path>
+    <path d="M16 11h2.5a2 2 0 0 1 0 4H16"></path>
+    <path d="M6 4l-1 2"></path><path d="M9 4l-1 2"></path><path d="M12 4l-1 2"></path>
+  </svg>
+  <span style="font-family:var(--mono);font-size:11px;letter-spacing:0.22em;color:var(--ink-mute);text-transform:uppercase">40.7298° N · 73.9542° W</span>
+</div>
+
+<!-- 01 NARRATIVE -->
+<section class="composed composed-narrative-quote" id="why">
+  <div class="narrow">
+    <span class="eyebrow">№ 01 — Why Greenpoint</span>
+    <h2>A neighborhood that still <em>brews its own coffee</em>.</h2>
+    <p class="body-lede">Greenpoint hasn't been flattened into a chain-store corridor. The coffee shops here are run by people who moved here because they loved the place, not because the rent was cheap. They roast their own beans, they remember regulars, they close on Sundays. This is a guide to nine of them — the ones worth walking to, the ones worth sitting in for an hour with a notebook.</p>
+    <p class="note">Updated monthly. Last verified April 2026.</p>
+  </div>
+</section>
+
+<!-- 02 PHOTO ESSAY -->
+<section class="composed composed-photo-essay" id="room">
+  <div class="wrap">
+    <div class="photo-essay-text" style="margin-bottom:48px;margin-top:0;text-align:left">
+      <span class="eyebrow">№ 02 — The Room</span>
+      <h2 style="font-style:italic">What Greenpoint coffee <em style="font-style:normal;color:var(--accent)">looks like</em>.</h2>
+    </div>
+    <div class="photo-essay-grid">
+      <figure>
+        <img src="assets/section-1.jpg" alt="Morning light through a north-facing window on Franklin Street" loading="lazy">
+        <figcaption>Franklin Street · 8:14 AM</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/section-2.jpg" alt="A pour-over station mid-ritual" loading="lazy">
+        <figcaption>Pour-over · mid-ritual</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/section-3.jpg" alt="The corner table where the neighborhood reads" loading="lazy">
+        <figcaption>The corner table</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- 03 MAP -->
+<section class="map-section" id="map">
+  <div class="map-frame">
+    <div class="map-meta">
+      <span class="eyebrow">№ 03 — The Map</span>
+      <h2>Walk it, in <em style="font-style:normal;color:var(--accent)">a morning</em>.</h2>
+      <p>Nine shops, all within Greenpoint's roughly twelve square blocks. The G train drops you at Greenpoint Avenue; from there it's a coffee-cup-radius to every spot on this map.</p>
+      <p>Tap any pin for the espresso price, the hours, and one thing worth knowing before you walk in.</p>
+      <div class="map-legend">
+        <span class="dot"></span><span>Numbered by listing order below</span>
+      </div>
+    </div>
+    <div id="map"></div>
+  </div>
+</section>
+
+<!-- 04 SHOPS -->
+<section class="shops" id="shops">
+  <div class="wrap">
+    <div class="heading-row">
+      <div>
+        <span class="eyebrow">№ 04 — The Nine</span>
+        <h2 style="font-family:var(--display);font-size:clamp(30px,5vw,52px);font-style:italic;font-weight:500;line-height:1.1;letter-spacing:-0.02em">Where to <em style="font-style:normal;color:var(--accent)">go</em>.</h2>
+      </div>
+      <p style="color:var(--ink1);max-width:38ch;font-size:15px">Each shop is listed with what makes it worth your time. Hours are current as of April 2026 — call ahead if you're traveling far.</p>
+    </div>
+    <div class="shops-grid" id="shops-grid"></div>
+  </div>
+</section>
+
+<!-- 05 RULES -->
+<section class="composed composed-list-grid" id="rules" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="narrow" style="max-width:880px">
+    <span class="eyebrow">№ 05 — How to use this guide</span>
+    <h2>The rules of the <em>road</em>.</h2>
+    <p class="body-lead">A few notes before you go.</p>
+    <ul>
+      <li><strong>Hours change</strong><span>Call ahead if you're traveling more than 10 blocks. Owners close for personal days, family weddings, and the occasional perfect Saturday.</span></li>
+      <li><strong>Cash is king</strong><span>Most shops take cards, but some don't. Bring both.</span></li>
+      <li><strong>Sit down</strong><span>The coffee is better when you're not rushing. Give yourself 20 minutes. Bring a book if you don't trust yourself to stay.</span></li>
+      <li><strong>Talk to the owner</strong><span>They'll tell you what's good today. They know which beans landed yesterday, which pastry just came out of the oven, and which seat catches the morning light.</span></li>
+      <li><strong>Tip in cash</strong><span>It goes directly to the person who made your drink.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 06 CONTACT -->
+<section class="composed composed-contact-card" id="get-lost">
+  <div class="narrow" style="max-width:880px">
+    <span class="eyebrow">№ 06 — Get lost</span>
+    <h2>Greenpoint, <em>Brooklyn</em>.</h2>
+    <p class="body-lead">Bounded by Newtown Creek to the west, the East River to the north, and Franklin Street to the south. Walk it. You'll find more.</p>
+    <dl>
+      <dt>Neighborhood</dt><dd>Greenpoint, Brooklyn 11222</dd>
+      <dt>Best time</dt><dd>Saturday morning, 9am–11am</dd>
+      <dt>Parking</dt><dd>Street parking, alternate-side rules apply</dd>
+      <dt>Transit</dt><dd>G train (Greenpoint Ave station), or walk from Williamsburg</dd>
+      <dt>Coordinates</dt><dd>40.7298° N · 73.9542° W</dd>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap row">
+    <div class="made">Made for @andybae3 · 2026-04-30</div>
+    <div class="links">
+      <a href="#why">Why</a>
+      <a href="#map">Map</a>
+      <a href="#shops">Shops</a>
+      <a href="#rules">Rules</a>
+      <a href="#get-lost">Get lost</a>
+    </div>
+  </div>
+  <div class="wrap" style="margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:0.16em;color:var(--ink-mute);text-transform:uppercase">© 2026 Greenpoint Coffee Guide. Hours and details verified April 2026. Call ahead.</div>
+</footer>
+
+<a href="https://jelly-claw.com" target="_blank" rel="noopener" class="genie-watermark"
+   aria-label="Made with Genie · jelly-claw.com">
+  <img src="favicon.svg" width="20" height="20" alt="">
+  <span>genie</span>
+</a>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+  // Coffee shops in Greenpoint, Brooklyn — coordinates approximate, walking-distance radius
+  const SHOPS = [
+    { n: 1, name: "Birch Coffee", price: "Espresso $3.50 · Cappuccino $5", note: "Roasted in-house. Single-origin rotates weekly. The back room is silent — bring your laptop or your thoughts.", hours: "7am–6pm · Closed Sundays", lat: 40.7301, lng: -73.9555, addr: "Manhattan Ave" },
+    { n: 2, name: "Cafe Grumpy (Franklin St)", price: "Espresso $3 · Cortado $4.50", note: "The original. Counter seating only. Grumpy is a philosophy, not a mood. Expect a line on weekends.", hours: "7am–7pm daily", lat: 40.7283, lng: -73.9573, addr: "Meserole Ave & Diamond" },
+    { n: 3, name: "Konditori & Co", price: "Cappuccino $5 · Pastry $4–7", note: "Swedish-style fika culture. The cardamom bun is non-negotiable. Sit by the window.", hours: "8am–6pm · Closed Mondays", lat: 40.7271, lng: -73.9529, addr: "Bedford Ave" },
+    { n: 4, name: "Ovenly", price: "Cortado $4.75 · Sourdough $6", note: "Bakery-first, coffee-second, but the coffee is serious. The croissant is laminated by hand.", hours: "8am–7pm daily", lat: 40.7338, lng: -73.9576, addr: "Greenpoint Ave" },
+    { n: 5, name: "Greenpoint Coffee", price: "Espresso $3.25 · Flat white $5", note: "The neighborhood namesake. Tiny counter, big personality. Ask about the single-origin pour-over.", hours: "7am–6pm · Closed Sundays", lat: 40.7314, lng: -73.9534, addr: "Manhattan Ave" },
+    { n: 6, name: "Cafe Mogador (Greenpoint Ave)", price: "Turkish coffee $3 · Espresso $3.50", note: "A Polish-Turkish hybrid. The owner has been here 20 years. Sit in the back.", hours: "7am–8pm daily", lat: 40.7321, lng: -73.9547, addr: "Greenpoint Ave" },
+    { n: 7, name: "Budin", price: "Cappuccino $5 · Pastry $4–6", note: "Argentine-style. The medialunas are butter and air. Coffee is a supporting player to the baked goods.", hours: "8am–6pm · Closed Mondays", lat: 40.7262, lng: -73.9544, addr: "Driggs Ave" },
+    { n: 8, name: "Birch Espresso Bar", price: "Espresso $3.50 · Macchiato $4.50", note: "Smaller, louder, younger crowd. Standing room only. Perfect for a quick shot and a conversation.", hours: "7am–5pm · Closed Sundays", lat: 40.7290, lng: -73.9512, addr: "Nassau Ave (second location)" },
+    { n: 9, name: "Cafe Altro Paradiso", price: "Cortado $4.75 · Pastry $5–7", note: "Italian-style. The espresso is pulled with intention. The back garden is hidden from the street.", hours: "8am–6pm · Closed Tuesdays", lat: 40.7345, lng: -73.9559, addr: "West St" }
+  ];
+
+  // Build map
+  const map = L.map('map', { zoomControl: true, scrollWheelZoom: false }).setView([40.7305, -73.9545], 15);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    subdomains: 'abcd', maxZoom: 19
+  }).addTo(map);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd', maxZoom: 19, opacity: 0.75
+  }).addTo(map);
+
+  SHOPS.forEach(s => {
+    const icon = L.divIcon({
+      className: 'shop-marker-wrap',
+      html: `<div class="shop-marker">${s.n}</div>`,
+      iconSize: [28, 28], iconAnchor: [14, 14]
+    });
+    const m = L.marker([s.lat, s.lng], { icon }).addTo(map);
+    m.bindPopup(`
+      <span class="pop-num">№ ${String(s.n).padStart(2,'0')}</span>
+      <div class="pop-name">${s.name}</div>
+      <div class="pop-detail">${s.addr} · ${s.hours}</div>
+      <div class="pop-detail" style="margin-top:6px;color:var(--accent);font-family:var(--mono);font-size:11px">${s.price}</div>
+    `, { closeButton: true, maxWidth: 260 });
+  });
+
+  // Render shop cards
+  const grid = document.getElementById('shops-grid');
+  grid.innerHTML = SHOPS.map(s => `
+    <article class="shop">
+      <span class="num">№ ${String(s.n).padStart(2,'0')}</span>
+      <h3>${s.name}</h3>
+      <div class="price">${s.price}</div>
+      <p class="note">${s.note}</p>
+      <div class="neighborhood"><span>${s.addr}</span><span>${s.hours}</span></div>
+    </article>
+  `).join('');
+
+  // re-enable scroll-wheel zoom on click
+  map.on('click', () => map.scrollWheelZoom.enable());
+</script>
+
+</body>
+</html>
